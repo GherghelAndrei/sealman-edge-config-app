@@ -10,11 +10,12 @@ export default function PortForwardingConfig({ footer }: { footer?: React.ReactN
   return (
     <RuleConfigSection
       title="Port Forwarding"
-      description="Forward incoming traffic on a port of an interface to a port of a device in the network."
+      description="Forward incoming traffic on a port of a LAN interface to a port of a device in any network."
       onAdd={() =>
         addRule({
           name: "",
           interface: "",
+          protocol: "tcp",
           srcPort: 0,
           destAddr: "",
           destPort: 0,

@@ -9,6 +9,7 @@ import type {
   DeviceConfigState,
   LanSectionConfig,
   NatSectionConfig,
+  NtpSectionConfig,
   PortForwardingSectionConfig,
 } from "./deviceConfigState";
 
@@ -568,6 +569,11 @@ const putDeviceConfigDesiredCellular = async (deviceId: string, payload: Cellula
   return data;
 };
 
+const putDeviceConfigDesiredNtp = async (deviceId: string, payload: NtpSectionConfig) => {
+  const { data } = await edgeConfigApiInstance.put<DeviceConfigSaveResponse>(`/${deviceId}/smartems/config/desired/ntp`, payload);
+  return data;
+};
+
 const deleteDevice = async (deviceId: string) => {
   const { data } = await edgeConfigApiInstance.delete(`/devices/${deviceId}`);
   return data;
@@ -636,6 +642,7 @@ export const edgeConfigApi = {
   putDeviceConfigDesiredPortForwarding,
   postDeviceConfigActivate,
   putDeviceConfigDesiredCellular,
+  putDeviceConfigDesiredNtp,
   postDeviceConfigApplyNow,
   scanNetwork,
   getPeriodicNetworkScanResult,

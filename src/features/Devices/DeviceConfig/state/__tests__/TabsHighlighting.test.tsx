@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeviceConfigState } from "@/api/edgeConfig/deviceConfigState";
 import DeviceIpSetup from "../../DeviceIpSetup";
+import NetworkInterfaceTabs from "../../NetworkInterfaceTabs";
+import DeviceNtpConfig from "../../NtpConfig/DeviceNtpConfig";
 import { Cellular } from "../../DeviceCellularConfig";
 import { ActivateConfigButton } from "../../ActivateConfigButton";
 import PortForwardingConfig from "../../PortForwardingConfig/PortForwardingConfig";
@@ -19,7 +21,7 @@ import { change, makeState } from "./fixtures";
 
 const api = vi.hoisted(() => ({
   getDeviceConfigState: vi.fn(), getDeviceCmdStatus: vi.fn(),
-  putDeviceConfigDesiredPortForwarding: vi.fn(), putDeviceConfigDesiredCellular: vi.fn(),
+  putDeviceConfigDesiredPortForwarding: vi.fn(), putDeviceConfigDesiredCellular: vi.fn(), putDeviceConfigDesiredNtp: vi.fn(),
   postDeviceConfigActivate: vi.fn(),
 }));
 vi.mock("@/api/edgeConfig/edgeConfigApi", () => ({ edgeConfigApi: api, edgeConfigApiInstance: {} }));
@@ -93,8 +95,8 @@ describe("Device config tabs on server state", () => {
     const withRules = (s: DeviceConfigState) => {
       s.sections.port_forwarding.desired = {
         rules: [
-          { name: "web", interface: "lan1", srcPort: 81, destAddr: "192.168.1.10", destPort: 8080 },
-          { name: "ssh", interface: "lan2", srcPort: 22, destAddr: "192.168.1.11", destPort: 22 },
+          { name: "web", interface: "lan1", protocol: "tcp", srcPort: 81, destAddr: "192.168.1.10", destPort: 8080 },
+          { name: "ssh", interface: "lan2", protocol: "tcp", srcPort: 22, destAddr: "192.168.1.11", destPort: 22 },
         ],
       };
       return s;
@@ -154,7 +156,7 @@ describe("Device config tabs on server state", () => {
           change({ path: "nat_rules.2", change: "removed", row_key: "n3" }),
         ],
       });
-      state.sections.nat.desired = { nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.2", intIp: "10.0.0.5" }] };
+      state.sections.nat.desired = { nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.2", intIp: "10.0.0.5", fromInterface: "lan2", toInterface: "lan3", mode: "both" }] };
       mount(state, (
         <DeviceNatConfigRulesProvider deviceId="dev-1">
           <NatRules />
@@ -176,11 +178,124 @@ describe("Device config tabs on server state", () => {
       });
 
       mount(state, <DeviceIpSetup />);
-      const ip = await screen.findByLabelText(/IP address/);
+      const ip = await screen.findByLabelText(/IP address/, { selector: "#lan2-ip" });
       expect(ip.className).toContain(YELLOW);
       expect(ip).toHaveAttribute("title", "Currently on device: 10.0.0.1");
       expect(screen.getByRole("radiogroup", { name: "LAN3 IP configuration" }).closest("[data-changed]")).not.toBeNull();
       expect(screen.getByRole("radiogroup", { name: "LAN2 IP configuration" }).closest("[data-changed]")).toBeNull();
+    });
+  });
+
+  describe("LAN interfaces", () => {
+    it("offers a tab for every LAN interface of the device", async () => {
+      mount(makeState(), <NetworkInterfaceTabs />);
+      for (const name of [/LAN1/, /LAN2/, /LAN3/]) expect(await screen.findByRole("tab", { name })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /LAN1/ })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("has no LAN3 on a device which only has lan1 and lan2 (EG800)", async () => {
+      mount(makeState("up_to_date", { lan_interfaces: ["lan1", "lan2"] }), <NetworkInterfaceTabs />);
+      expect(await screen.findByRole("tab", { name: /LAN1/ })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /LAN2/ })).toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: /LAN3/ })).not.toBeInTheDocument();
+    });
+
+    it("marks the tab of the interface with unapplied changes", async () => {
+      const state = makeState("unapplied_changes", {}, {
+        lan: [change({ path: "lan1.ip", change: "modified", field: "ip", old: "192.168.2.1", new: "10.1.1.1" })],
+      });
+      mount(state, <NetworkInterfaceTabs />);
+      const lan1 = await screen.findByRole("tab", { name: /LAN1/ });
+      expect(lan1.querySelector("[role='img']")).not.toBeNull();
+      expect(screen.getByRole("tab", { name: /LAN2/ }).querySelector("[role='img']")).toBeNull();
+    });
+  });
+
+  describe("NTP", () => {
+    it("marks the changed input and shows the value on the device", async () => {
+      const state = makeState("unapplied_changes", {}, {
+        ntp: [change({ path: "ntp_server", change: "modified", field: "ntp_server", old: "", new: "ntp.example.com" })],
+      });
+      state.sections.ntp.desired = { ntp_server: "ntp.example.com", fallback_servers: "0.de.pool.ntp.org 1.de.pool.ntp.org" };
+      mount(state, <DeviceNtpConfig />);
+      const server = await screen.findByLabelText("NTP server");
+      expect(server).toHaveValue("ntp.example.com");
+      expect(server.className).toContain(YELLOW);
+      expect(server).toHaveAttribute("title", "Currently on device: (empty)");
+      expect(screen.getByLabelText("Fallback servers").className).not.toContain(YELLOW);
+    });
+
+    it("stores the edited servers as the desired config", async () => {
+      const saved = makeState();
+      saved.sections.ntp.desired.ntp_server = "ntp.example.com";
+      api.putDeviceConfigDesiredNtp.mockResolvedValue({ ...saved, saved_section: "ntp" });
+      mount(makeState(), <DeviceNtpConfig />);
+      const server = await screen.findByLabelText("NTP server");
+      await userEvent.type(server, "ntp.example.com");
+      expect(server.className).toContain("border-dashed");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(api.putDeviceConfigDesiredNtp).toHaveBeenCalledWith("dev-1", {
+        ntp_server: "ntp.example.com",
+        fallback_servers: "0.de.pool.ntp.org 1.de.pool.ntp.org",
+      }));
+    });
+
+    it("shows a rejected save", async () => {
+      api.putDeviceConfigDesiredNtp.mockRejectedValue(
+        Object.assign(new Error("x"), { isAxiosError: true, response: { status: 400, data: { message: "Validation failed", errors: [{ location: "ntp_server", message: "ntp_server must be a host name or an IPv4 address" }] } } }),
+      );
+      mount(makeState(), <DeviceNtpConfig />);
+      await userEvent.type(await screen.findByLabelText("NTP server"), "ntp.example.com");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText(/Validation failed/)).toBeInTheDocument();
+      expect(screen.getByLabelText("NTP server")).toHaveValue("ntp.example.com");
+    });
+
+    it("shows the fallback servers one per line and saves them space separated", async () => {
+      api.putDeviceConfigDesiredNtp.mockResolvedValue({ ...makeState(), saved_section: "ntp" });
+      mount(makeState(), <DeviceNtpConfig />);
+      const fallback = await screen.findByLabelText("Fallback servers");
+      expect(fallback).toHaveValue("0.de.pool.ntp.org\n1.de.pool.ntp.org");
+
+      await userEvent.clear(fallback);
+      await userEvent.type(fallback, "a.example.com{enter}b.example.com{enter}");
+      expect(fallback).toHaveValue("a.example.com\nb.example.com\n");
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(api.putDeviceConfigDesiredNtp).toHaveBeenCalledWith("dev-1", { ntp_server: "", fallback_servers: "a.example.com b.example.com" }));
+    });
+
+    it("does not accept spaces", async () => {
+      mount(makeState(), <DeviceNtpConfig />);
+      const server = await screen.findByLabelText("NTP server");
+      await userEvent.type(server, "ntp .example. com");
+      expect(server).toHaveValue("ntp.example.com");
+
+      const fallback = screen.getByLabelText("Fallback servers");
+      await userEvent.clear(fallback);
+      await userEvent.type(fallback, "a .example.com b");
+      expect(fallback).toHaveValue("a.example.comb");
+    });
+
+    it("allows at most 4 fallback servers and blocks saving otherwise", async () => {
+      mount(makeState(), <DeviceNtpConfig />);
+      const fallback = await screen.findByLabelText("Fallback servers");
+      await userEvent.clear(fallback);
+      await userEvent.type(fallback, "a.example.com{enter}b.example.com{enter}c.example.com{enter}d.example.com{enter}e.example.com");
+
+      expect(screen.getByText("At most 4 fallback servers are supported.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+      await userEvent.type(fallback, "{backspace}".repeat(14));
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    });
+
+    it("blocks saving a value which is no host name", async () => {
+      mount(makeState(), <DeviceNtpConfig />);
+      await userEvent.type(await screen.findByLabelText("NTP server"), "bad_host");
+
+      expect(screen.getByText("Enter a host name or an IPv4 address.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     });
   });
 

@@ -3,9 +3,13 @@ import { isAxiosError } from "axios";
 // Types for the desired/current device config flow: /{device}/smartems/config/*.
 // Hand written because the generated OpenAPI types do not contain these endpoints yet.
 
-export type DeviceConfigSectionName = "lan" | "nat" | "port_forwarding" | "cellular";
+export type DeviceConfigSectionName = "lan" | "nat" | "port_forwarding" | "cellular" | "ntp";
 
-export const DEVICE_CONFIG_SECTIONS: readonly DeviceConfigSectionName[] = ["lan", "nat", "port_forwarding", "cellular"];
+export const DEVICE_CONFIG_SECTIONS: readonly DeviceConfigSectionName[] = ["lan", "nat", "port_forwarding", "cellular", "ntp"];
+
+export type LanInterfaceName = "lan1" | "lan2" | "lan3";
+
+export const ALL_LAN_INTERFACES: readonly LanInterfaceName[] = ["lan1", "lan2", "lan3"];
 
 export type DeviceConfigStatus = "up_to_date" | "unapplied_changes" | "applying" | "failed";
 
@@ -13,15 +17,19 @@ export type DeviceConfigIface =
   | { dhcp: true }
   | { dhcp: false; ip: string; subnet: string; gw?: string; dns?: string };
 
-export interface LanSectionConfig {
-  lan2?: DeviceConfigIface;
-  lan3?: DeviceConfigIface;
-}
+export type LanSectionConfig = { [name in LanInterfaceName]?: DeviceConfigIface };
+
+export type NatMode = "both" | "dnat" | "snat";
 
 export interface NatRuleConfig {
   name: string;
   extIp: string;
   intIp: string;
+  /** extIp is added as an address on this interface. */
+  fromInterface: LanInterfaceName;
+  /** The machine with intIp is behind this interface. */
+  toInterface: LanInterfaceName;
+  mode: NatMode;
 }
 
 export interface NatSectionConfig {
@@ -29,9 +37,12 @@ export interface NatSectionConfig {
   nat_rules: NatRuleConfig[];
 }
 
+export type PortForwardingProtocol = "tcp" | "udp" | "both";
+
 export interface PortForwardingRuleConfig {
   name: string;
-  interface: "lan1" | "lan2" | "lan3";
+  interface: LanInterfaceName;
+  protocol: PortForwardingProtocol;
   srcPort: number;
   destAddr: string;
   destPort: number;
@@ -56,11 +67,19 @@ export interface CellularSectionConfig {
   interface: CellularInterfaceConfig;
 }
 
+export interface NtpSectionConfig {
+  /** Empty: the device uses its default time source. */
+  ntp_server: string;
+  /** Space separated host names or IPv4 addresses. */
+  fallback_servers: string;
+}
+
 export interface DeviceConfigSectionConfigs {
   lan: LanSectionConfig;
   nat: NatSectionConfig;
   port_forwarding: PortForwardingSectionConfig;
   cellular: CellularSectionConfig;
+  ntp: NtpSectionConfig;
 }
 
 export interface DeviceConfigChange {
@@ -121,6 +140,8 @@ export interface DeviceConfigState {
   has_unapplied_changes: boolean;
   changed_sections: DeviceConfigSectionName[];
   sections: { [S in DeviceConfigSectionName]: DeviceConfigSectionState<S> };
+  /** LAN interfaces the device has (an EG800 has lan1 and lan2 only). */
+  lan_interfaces: LanInterfaceName[];
   apply: DeviceConfigApply;
 }
 

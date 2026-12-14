@@ -1,4 +1,4 @@
-import type { DeviceConfigChange } from "@/api/edgeConfig/deviceConfigState";
+import type { DeviceConfigChange, LanInterfaceName } from "@/api/edgeConfig/deviceConfigState";
 
 /** Server marked (saved but not yet applied) change. Same tokens for every tab. */
 export const CHANGED_FIELD_CLASS =
@@ -68,10 +68,11 @@ export interface InterfaceChanges {
   fields: Map<string, DeviceConfigChange>;
 }
 
-export type LanInterfaceName = "lan2" | "lan3";
+export type { LanInterfaceName };
 
 export function getLanChanges(changes: DeviceConfigChange[]): Record<LanInterfaceName, InterfaceChanges> {
   const result: Record<LanInterfaceName, InterfaceChanges> = {
+    lan1: { card: false, removed: false, fields: new Map() },
     lan2: { card: false, removed: false, fields: new Map() },
     lan3: { card: false, removed: false, fields: new Map() },
   };
@@ -93,6 +94,16 @@ export function getLanChanges(changes: DeviceConfigChange[]): Record<LanInterfac
     }
     target.fields.set(field, change);
     if (field === "dhcp") target.card = true;
+  }
+  return result;
+}
+
+/** Changes of a section without lists (e.g. NTP), by the name of the changed input. */
+export function getFieldChanges(changes: DeviceConfigChange[]): Map<string, DeviceConfigChange> {
+  const result = new Map<string, DeviceConfigChange>();
+  for (const change of changes) {
+    const field = getChangedField(change) ?? pathSegments(change)[0];
+    result.set(field, change);
   }
   return result;
 }

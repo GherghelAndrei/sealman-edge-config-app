@@ -8,21 +8,27 @@ import type {
 
 export const baseSections = (): DeviceConfigState["sections"] => ({
   lan: {
-    desired: { lan2: { dhcp: false, ip: "10.0.0.2", subnet: "24" }, lan3: { dhcp: true } },
-    current: { lan2: { dhcp: false, ip: "10.0.0.2", subnet: "24" }, lan3: { dhcp: true } },
+    desired: { lan1: { dhcp: false, ip: "192.168.2.1", subnet: "24" }, lan2: { dhcp: false, ip: "10.0.0.2", subnet: "24" }, lan3: { dhcp: true } },
+    current: { lan1: { dhcp: false, ip: "192.168.2.1", subnet: "24" }, lan2: { dhcp: false, ip: "10.0.0.2", subnet: "24" }, lan3: { dhcp: true } },
     changed: false,
     changes: [],
   },
   nat: { desired: { nat_enabled: false, nat_rules: [] }, current: { nat_enabled: false, nat_rules: [] }, changed: false, changes: [] },
   port_forwarding: {
-    desired: { rules: [{ name: "web", interface: "lan1", srcPort: 80, destAddr: "192.168.1.10", destPort: 8080 }] },
-    current: { rules: [{ name: "web", interface: "lan1", srcPort: 80, destAddr: "192.168.1.10", destPort: 8080 }] },
+    desired: { rules: [{ name: "web", interface: "lan1", protocol: "tcp", srcPort: 80, destAddr: "192.168.1.10", destPort: 8080 }] },
+    current: { rules: [{ name: "web", interface: "lan1", protocol: "tcp", srcPort: 80, destAddr: "192.168.1.10", destPort: 8080 }] },
     changed: false,
     changes: [],
   },
   cellular: {
     desired: { cellular: false, interface: { apn: "", pin: "", access_number: "", auth_method: "", username: "", password: "", state: "off" } },
     current: { cellular: false, interface: { apn: "", pin: "", access_number: "", auth_method: "", username: "", password: "", state: "off" } },
+    changed: false,
+    changes: [],
+  },
+  ntp: {
+    desired: { ntp_server: "", fallback_servers: "0.de.pool.ntp.org 1.de.pool.ntp.org" },
+    current: { ntp_server: "", fallback_servers: "0.de.pool.ntp.org 1.de.pool.ntp.org" },
     changed: false,
     changes: [],
   },
@@ -60,6 +66,7 @@ export function makeState(
     has_unapplied_changes: changedSections.length > 0,
     changed_sections: changedSections,
     sections,
+    lan_interfaces: ["lan1", "lan2", "lan3"],
     apply: baseApply(),
     ...overrides,
   };

@@ -39,6 +39,8 @@ function saveSection(section: DeviceConfigSectionName, deviceId: string, payload
       return edgeConfigApi.putDeviceConfigDesiredPortForwarding(deviceId, payload as SectionPayloads["port_forwarding"]);
     case "cellular":
       return edgeConfigApi.putDeviceConfigDesiredCellular(deviceId, (payload as SectionPayloads["cellular"]).interface);
+    case "ntp":
+      return edgeConfigApi.putDeviceConfigDesiredNtp(deviceId, payload as SectionPayloads["ntp"]);
   }
 }
 

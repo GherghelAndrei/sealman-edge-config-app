@@ -4,6 +4,7 @@ import DeviceNatConfigProvided from "./NatConfig/DeviceNatConfigProvided";
 import PortForwardingConfigProvider from "./PortForwardingConfig/provider";
 import PortForwardingConfig from "./PortForwardingConfig/PortForwardingConfig";
 import SavePortForwardingConfig from "./PortForwardingConfig/SavePortForwardingConfig";
+import DeviceNtpConfig from "./NtpConfig/DeviceNtpConfig";
 import SecurityInformation from "../DeviceInfo/Security/SecurityInformation";
 import Firmware from "./Firmware";
 import CommandHistory from "./CommandHistory";
@@ -20,6 +21,7 @@ const TABS: { title: string; path: string; section?: DeviceConfigSectionName }[]
   // { title: "Firmware", path: "firmware" },
   { title: "NAT", path: "nat", section: "nat" },
   { title: "Port Forwarding", path: "port-forwarding", section: "port_forwarding" },
+  { title: "NTP", path: "ntp", section: "ntp" },
   { title: "Security", path: "security" },
   { title: "Activity", path: "config-activity" },
 ];
@@ -121,6 +123,14 @@ function DeviceConfigLayout({ deviceId }: { deviceId: string }) {
                 <PortForwardingConfigProvider>
                   <PortForwardingConfig footer={<SavePortForwardingConfig deviceId={deviceId} />} />
                 </PortForwardingConfigProvider>
+              </DeviceConfigStateGate>
+            }
+          />
+          <Route
+            path="ntp"
+            element={
+              <DeviceConfigStateGate>
+                <DeviceNtpConfig />
               </DeviceConfigStateGate>
             }
           />

@@ -4,10 +4,13 @@ import type {
   DeviceConfigIface,
   DeviceConfigSectionConfigs,
   DeviceConfigSectionName,
+  LanInterfaceName,
   LanSectionConfig,
   NatSectionConfig,
+  NtpSectionConfig,
   PortForwardingSectionConfig,
 } from "@/api/edgeConfig/deviceConfigState";
+import { ALL_LAN_INTERFACES } from "@/api/edgeConfig/deviceConfigState";
 import type { PortForwardingConfig } from "../PortForwardingConfig/types";
 
 // What the tab forms edit locally. Differs from the API shapes where an input can be half filled (empty strings,
@@ -21,21 +24,20 @@ export interface LanFormIface {
   dns?: string;
 }
 
-export interface LanForm {
-  lan2: LanFormIface;
-  lan3: LanFormIface;
-}
+/** Only the interfaces the device has. */
+export type LanForm = { [name in LanInterfaceName]?: LanFormIface };
 
 export interface SectionForms {
   lan: LanForm;
   nat: NatSectionConfig;
   port_forwarding: PortForwardingConfig;
   cellular: CellularInterfaceConfig;
+  ntp: NtpSectionConfig;
 }
 
 export type SectionPayloads = DeviceConfigSectionConfigs;
 
-const ifaceToForm = (iface?: DeviceConfigIface): LanFormIface => (iface ? { ...iface } : { dhcp: true });
+const ifaceToForm = (iface: DeviceConfigIface): LanFormIface => ({ ...iface });
 
 const clean = (value: string | undefined) => {
   const trimmed = value?.trim();
@@ -57,11 +59,21 @@ function ifaceToPayload(iface: LanFormIface): DeviceConfigIface {
 }
 
 export function lanToForm(desired: LanSectionConfig): LanForm {
-  return { lan2: ifaceToForm(desired?.lan2), lan3: ifaceToForm(desired?.lan3) };
+  const form: LanForm = {};
+  for (const name of ALL_LAN_INTERFACES) {
+    const iface = desired?.[name];
+    if (iface) form[name] = ifaceToForm(iface);
+  }
+  return form;
 }
 
 export function lanToPayload(form: LanForm): LanSectionConfig {
-  return { lan2: ifaceToPayload(form.lan2), lan3: ifaceToPayload(form.lan3) };
+  const payload: LanSectionConfig = {};
+  for (const name of ALL_LAN_INTERFACES) {
+    const iface = form[name];
+    if (iface) payload[name] = ifaceToPayload(iface);
+  }
+  return payload;
 }
 
 export function natToForm(desired: NatSectionConfig): NatSectionConfig {
@@ -87,6 +99,7 @@ const toForm: { [S in DeviceConfigSectionName]: (desired: DeviceConfigSectionCon
   nat: natToForm,
   port_forwarding: portForwardingToForm,
   cellular: (desired: CellularSectionConfig) => ({ ...desired.interface }),
+  ntp: (desired: NtpSectionConfig) => ({ ...desired }),
 };
 
 const toPayload: { [S in DeviceConfigSectionName]: (form: SectionForms[S]) => SectionPayloads[S] } = {
@@ -94,6 +107,7 @@ const toPayload: { [S in DeviceConfigSectionName]: (form: SectionForms[S]) => Se
   nat: natToPayload,
   port_forwarding: portForwardingToPayload,
   cellular: (form) => ({ cellular: true, interface: { ...form } }),
+  ntp: (form) => ({ ...form }),
 };
 
 export function desiredToForm<S extends DeviceConfigSectionName>(section: S, desired: DeviceConfigSectionConfigs[S]): SectionForms[S] {

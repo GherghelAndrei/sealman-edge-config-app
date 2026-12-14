@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { CpuChipIcon, GlobeAltIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
+import { ComputerDesktopIcon, CpuChipIcon, GlobeAltIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
 import { WaterLoader } from "@/components/ui/water-loader";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -31,6 +31,12 @@ interface NetworkInfo {
 }
 
 const GuardedButton = withPermissionRequiredTooltip(Button);
+
+const LAN_FORMS: { name: LanInterfaceName; title: string; icon: React.ReactNode }[] = [
+  { name: "lan1", title: "LAN1", icon: <ComputerDesktopIcon className="h-5 w-5" /> },
+  { name: "lan2", title: "LAN2", icon: <GlobeAltIcon className="h-5 w-5" /> },
+  { name: "lan3", title: "LAN3", icon: <CpuChipIcon className="h-5 w-5" /> },
+];
 
 const changedTitle = (change: DeviceConfigChange | undefined) => {
   const old = formatOldValue(change);
@@ -70,29 +76,22 @@ function InterfacesForm({ deviceId, activeInterface }: { deviceId: string; activ
     }));
   }
 
+  const visible = LAN_FORMS.filter(({ name }) => (!activeInterface || activeInterface === name) && form[name] !== undefined);
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className={cn("grid gap-4", !activeInterface && "xl:grid-cols-2")}>
-        {(!activeInterface || activeInterface === "lan2") && (
+        {visible.map(({ name, title, icon }) => (
           <InterfaceForm
-            interfaceName="lan2"
-            title="LAN2"
-            icon={<GlobeAltIcon className="h-5 w-5" />}
-            config={form.lan2}
-            desiredConfig={desiredForm.lan2}
-            ifaceChanges={lanChanges.lan2}
+            key={name}
+            interfaceName={name}
+            title={title}
+            icon={icon}
+            config={form[name] as LanFormIface}
+            desiredConfig={desiredForm[name] ?? (form[name] as LanFormIface)}
+            ifaceChanges={lanChanges[name]}
             handleChange={handleChange} />
-        )}
-        {(!activeInterface || activeInterface === "lan3") && (
-          <InterfaceForm
-            interfaceName="lan3"
-            title="LAN3"
-            icon={<CpuChipIcon className="h-5 w-5" />}
-            config={form.lan3}
-            desiredConfig={desiredForm.lan3}
-            ifaceChanges={lanChanges.lan3}
-            handleChange={handleChange} />
-        )}
+        ))}
       </div>
       <SaveErrorAlert error={error} />
       <div className="flex justify-end">

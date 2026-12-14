@@ -10,6 +10,8 @@ import { useSaveDeviceConfigSection } from "../useSectionForm";
 import { APPLYING_POLL_INTERVAL_MS, deviceConfigRefetchInterval } from "../useDeviceConfigStateQuery";
 import { change, makeState } from "./fixtures";
 
+const NAT_DIRECTION = { fromInterface: "lan2", toInterface: "lan3", mode: "both" } as const;
+
 const api = vi.hoisted(() => ({
   getDeviceConfigState: vi.fn(),
   putDeviceConfigDesiredLan: vi.fn(),
@@ -324,7 +326,7 @@ describe("DeviceConfigStateProvider", () => {
       const { result } = setup();
       await waitFor(() => expect(result.current.ctx.config).toBeDefined());
 
-      act(() => result.current.ctx.setDraft("nat", (p) => ({ ...p, nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "2.2.2.2" }] })));
+      act(() => result.current.ctx.setDraft("nat", (p) => ({ ...p, nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "2.2.2.2", ...NAT_DIRECTION }] })));
       expect(result.current.ctx.isDirty("nat")).toBe(true);
       expect(result.current.ctx.hasUnsavedEdits).toBe(true);
 
@@ -332,7 +334,7 @@ describe("DeviceConfigStateProvider", () => {
       await act(async () => result.current.nat.save(form));
       await waitFor(() => expect(result.current.ctx.config?.state).toBe("unapplied_changes"));
 
-      expect(api.putDeviceConfigDesiredNat).toHaveBeenCalledWith("dev-1", { nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "2.2.2.2" }] });
+      expect(api.putDeviceConfigDesiredNat).toHaveBeenCalledWith("dev-1", { nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "2.2.2.2", ...NAT_DIRECTION }] });
       expect(result.current.ctx.config).not.toHaveProperty("saved_section");
       expect(result.current.ctx.config?.changed_sections).toEqual(["nat"]);
       expect(result.current.ctx.hasUnsavedEdits).toBe(false);
@@ -348,7 +350,7 @@ describe("DeviceConfigStateProvider", () => {
       const { result } = setup();
       await waitFor(() => expect(result.current.ctx.config).toBeDefined());
 
-      act(() => result.current.ctx.setDraft("nat", (p) => ({ ...p, nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "9.9.9.9" }] })));
+      act(() => result.current.ctx.setDraft("nat", (p) => ({ ...p, nat_enabled: true, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "9.9.9.9", ...NAT_DIRECTION }] })));
       const form = result.current.ctx.getDraft("nat")!;
       await act(async () => result.current.nat.save(form));
       await waitFor(() => expect(result.current.nat.error).toBeTruthy());
@@ -363,7 +365,7 @@ describe("DeviceConfigStateProvider", () => {
       api.getDeviceConfigState.mockResolvedValue(makeState("up_to_date"));
       const { result } = setup();
       await waitFor(() => expect(result.current.ctx.config).toBeDefined());
-      act(() => result.current.ctx.setDraft("nat", (p) => ({ ...p, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "2.2.2.2" }] })));
+      act(() => result.current.ctx.setDraft("nat", (p) => ({ ...p, nat_rules: [{ name: "n1", extIp: "1.1.1.1", intIp: "2.2.2.2", ...NAT_DIRECTION }] })));
       expect(result.current.ctx.isDirty("nat")).toBe(true);
       act(() => result.current.ctx.setDraft("nat", (p) => ({ ...p, nat_rules: [] })));
       expect(result.current.ctx.isDirty("nat")).toBe(false);

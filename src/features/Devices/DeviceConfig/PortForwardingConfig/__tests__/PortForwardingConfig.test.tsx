@@ -9,6 +9,7 @@ import type { PortForwardingRule as Rule } from "../types";
 const rule: Rule = {
   name: "vnc",
   interface: "lan1",
+  protocol: "tcp",
   srcPort: 5900,
   destAddr: "192.168.1.20",
   destPort: 5901,
@@ -52,6 +53,7 @@ describe("Port forwarding configuration", () => {
     expect(context.addRule).toHaveBeenCalledWith({
       name: "",
       interface: "",
+      protocol: "tcp",
       srcPort: 0,
       destAddr: "",
       destPort: 0,

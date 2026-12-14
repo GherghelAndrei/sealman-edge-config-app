@@ -3,7 +3,9 @@ import type {
   DeviceConfigActivateResponse,
   DeviceConfigSectionName,
   DeviceConfigState,
+  LanInterfaceName,
 } from "@/api/edgeConfig/deviceConfigState";
+import { ALL_LAN_INTERFACES } from "@/api/edgeConfig/deviceConfigState";
 import type { SectionForms } from "./sectionForms";
 
 export interface ActivateOptions {
@@ -46,4 +48,9 @@ export function useDeviceConfigState(): DeviceConfigStateContextValue {
   const ctx = useContext(DeviceConfigStateContext);
   if (!ctx) throw new Error("useDeviceConfigState must be used within DeviceConfigStateProvider");
   return ctx;
+}
+
+/** The LAN interfaces the device has (an EG800 has no LAN3). All of them outside of a loaded device config. */
+export function useLanInterfaces(): readonly LanInterfaceName[] {
+  return useContext(DeviceConfigStateContext)?.config?.lan_interfaces ?? ALL_LAN_INTERFACES;
 }

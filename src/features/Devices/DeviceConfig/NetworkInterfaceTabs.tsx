@@ -1,32 +1,37 @@
 import { useState } from "react";
-import { CpuChipIcon, GlobeAltIcon, WifiIcon } from "@heroicons/react/24/outline";
+import { ComputerDesktopIcon, WifiIcon } from "@heroicons/react/24/outline";
 import { cn } from "@/lib/utils";
+import type { LanInterfaceName } from "@/api/edgeConfig/deviceConfigState";
 import DeviceIpSetup from "./DeviceIpSetup";
 import { Cellular } from "./DeviceCellularConfig";
 import { getLanChanges } from "./state/deviceConfigChanges";
-import { useDeviceConfigState } from "./state/context";
+import { useDeviceConfigState, useLanInterfaces } from "./state/context";
 import { deviceConfigMessages as msg } from "./state/deviceConfigMessages";
 import { useSectionForm } from "./state/useSectionForm";
 
-type InterfaceTab = "lan2" | "lan3" | "cellular";
+type InterfaceTab = LanInterfaceName | "cellular";
 
-const TABS: { id: InterfaceTab; label: string; icon: typeof GlobeAltIcon }[] = [
-  { id: "lan2", label: "LAN2", icon: GlobeAltIcon },
-  { id: "lan3", label: "LAN3", icon: CpuChipIcon },
+const TABS: { id: InterfaceTab; label: string; icon: typeof ComputerDesktopIcon }[] = [
+  { id: "lan1", label: "LAN1", icon: ComputerDesktopIcon },
+  { id: "lan2", label: "LAN2", icon: ComputerDesktopIcon },
+  { id: "lan3", label: "LAN3", icon: ComputerDesktopIcon },
   { id: "cellular", label: "Cellular", icon: WifiIcon },
 ];
 
 export default function NetworkInterfaceTabs() {
-  const [active, setActive] = useState<InterfaceTab>("lan2");
+  const [active, setActive] = useState<InterfaceTab>("lan1");
   const { changes: lanChanges } = useSectionForm("lan");
   const { changed: cellularChanged } = useSectionForm("cellular");
   const hasCellular = useDeviceConfigState().config?.sections.cellular.desired.cellular === true;
-  const tabs = TABS.filter((tab) => tab.id !== "cellular" || hasCellular);
-  const current = tabs.some((tab) => tab.id === active) ? active : "lan2";
+  const lanInterfaces = useLanInterfaces();
+  const tabs = TABS.filter((tab) => (tab.id === "cellular" ? hasCellular : lanInterfaces.includes(tab.id)));
+  const current = tabs.some((tab) => tab.id === active) ? active : tabs[0].id;
   const lan = getLanChanges(lanChanges);
+  const lanHasChanges = (name: LanInterfaceName) => lan[name].card || lan[name].removed || lan[name].fields.size > 0;
   const hasChanges: Record<InterfaceTab, boolean> = {
-    lan2: lan.lan2.card || lan.lan2.removed || lan.lan2.fields.size > 0,
-    lan3: lan.lan3.card || lan.lan3.removed || lan.lan3.fields.size > 0,
+    lan1: lanHasChanges("lan1"),
+    lan2: lanHasChanges("lan2"),
+    lan3: lanHasChanges("lan3"),
     cellular: cellularChanged,
   };
 

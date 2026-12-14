@@ -10,13 +10,12 @@ import { DeleteRuleButton, RuleRow } from "../RuleConfigSection";
 import { cn } from "@/lib/utils";
 import { CHANGED_FIELD_CLASS, DIRTY_FIELD_CLASS, findDesiredRow, formatOldValue, getRowChanges, isRowFieldDirty } from "../state/deviceConfigChanges";
 import { deviceConfigMessages as msg } from "../state/deviceConfigMessages";
+import { useLanInterfaces } from "../state/context";
 
-
-
-const INTERFACE_OPTIONS = [
-  { label: "LAN1", value: "lan1" },
-  { label: "LAN2", value: "lan2" },
-  { label: "LAN3", value: "lan3" },
+const PROTOCOL_OPTIONS = [
+  { label: "TCP", value: "tcp" },
+  { label: "UDP", value: "udp" },
+  { label: "TCP + UDP", value: "both" },
 ] as const;
 
 export default function PortForwardingRule({
@@ -27,6 +26,7 @@ export default function PortForwardingRule({
   rule: Rule;
 }) {
   const ctx = useContext(PortForwardingContext);
+  const lanInterfaces = useLanInterfaces();
   const [nameError, setNameError] = useState<string | null>(null);
 
   const rowChanges = getRowChanges(ctx?.changes ?? [], index, rule.name);
@@ -83,7 +83,26 @@ const isInvalidDestAddr = !!rule.destAddr && !isValidIP(String(rule.destAddr).tr
             <SelectValue placeholder="Select" />
           </SelectTrigger>
           <SelectContent>
-            {INTERFACE_OPTIONS.map((opt) => (
+            {lanInterfaces.map((lan) => (
+              <SelectItem key={lan} value={lan}>
+                {lan.toUpperCase()}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor={`pf-protocol-${index}`}>Protocol</Label>
+        <Select
+          value={rule.protocol ?? "tcp"}
+          onValueChange={(value) => onChange("protocol", value as Rule["protocol"])}
+        >
+          <SelectTrigger id={`pf-protocol-${index}`} className={fieldClass("protocol")} title={fieldTitle("protocol")}>
+            <SelectValue placeholder="Select" />
+          </SelectTrigger>
+          <SelectContent>
+            {PROTOCOL_OPTIONS.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
                 {opt.label}
               </SelectItem>
