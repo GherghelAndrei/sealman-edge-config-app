@@ -2,6 +2,16 @@ import axios, { AxiosError } from "axios";
 import { NetworkScanData } from "./networkDiscover/networkDiscoverInterfaces";
 import { getAccessToken } from "@/auth";
 import { CMD_PROXY_MODULE_NAME, NETWORK_DISCOVER_MODULE_NAME } from "./moduleNames";
+import type {
+  CellularInterfaceConfig,
+  DeviceConfigActivateResponse,
+  DeviceConfigSaveResponse,
+  DeviceConfigState,
+  LanSectionConfig,
+  NatSectionConfig,
+  NtpSectionConfig,
+  PortForwardingSectionConfig,
+} from "./deviceConfigState";
 
 export const edgeConfigApiInstance = axios.create({
   baseURL: `${import.meta.env.VITE_API_URI}`,
@@ -101,18 +111,42 @@ const getConfigStatus = async (deviceId: string | undefined, payload: { modules?
   return data;
 }
 
-const getSmartEmsConfigLan = async (deviceId: string | undefined) => {
-  const { data } = await edgeConfigApiInstance.get(`/${deviceId}/smartems/config/lan`);
-  return data;
-}
-
 const getSmartEmsConfigExport = async (deviceId: string | undefined) => {
   const { data } = await edgeConfigApiInstance.get(`/${deviceId}/smartems/config/export`);
   return data;
 }
 
-const postSmartEmsConfigLan = async (deviceId: string | undefined, payload: any) => {
-  const { data } = await edgeConfigApiInstance.post(`/${deviceId}/smartems/configure/lan`, payload);
+const getDeviceConfigState = async (deviceId: string, signal?: AbortSignal) => {
+  const { data } = await edgeConfigApiInstance.get<DeviceConfigState>(`/${deviceId}/smartems/config/state`, { signal });
+  return data;
+}
+
+const putDeviceConfigDesiredLan = async (deviceId: string, payload: LanSectionConfig) => {
+  const { data } = await edgeConfigApiInstance.put<DeviceConfigSaveResponse>(`/${deviceId}/smartems/config/desired/lan`, payload);
+  return data;
+}
+
+const putDeviceConfigDesiredNat = async (deviceId: string, payload: NatSectionConfig) => {
+  const { data } = await edgeConfigApiInstance.put<DeviceConfigSaveResponse>(`/${deviceId}/smartems/config/desired/nat`, payload);
+  return data;
+}
+
+const putDeviceConfigDesiredPortForwarding = async (deviceId: string, payload: PortForwardingSectionConfig) => {
+  const { data } = await edgeConfigApiInstance.put<DeviceConfigSaveResponse>(`/${deviceId}/smartems/config/desired/port-forwarding`, payload);
+  return data;
+}
+
+const postDeviceConfigActivate = async (deviceId: string, options?: { applyNow?: boolean }) => {
+  const { data } = await edgeConfigApiInstance.post<DeviceConfigActivateResponse>(
+    `/${deviceId}/smartems/config/activate`,
+    undefined,
+    options?.applyNow ? { params: { apply_now: true } } : undefined,
+  );
+  return data;
+}
+
+const postDeviceConfigApplyNow = async (deviceId: string) => {
+  const { data } = await edgeConfigApiInstance.post<DeviceConfigState>(`/${deviceId}/smartems/config/apply-now`);
   return data;
 }
 
@@ -530,6 +564,16 @@ const createDevice = async (
   return data;
 };
 
+const putDeviceConfigDesiredCellular = async (deviceId: string, payload: CellularInterfaceConfig) => {
+  const { data } = await edgeConfigApiInstance.put<DeviceConfigSaveResponse>(`/${deviceId}/smartems/config/desired/cellular`, payload);
+  return data;
+};
+
+const putDeviceConfigDesiredNtp = async (deviceId: string, payload: NtpSectionConfig) => {
+  const { data } = await edgeConfigApiInstance.put<DeviceConfigSaveResponse>(`/${deviceId}/smartems/config/desired/ntp`, payload);
+  return data;
+};
+
 const deleteDevice = async (deviceId: string) => {
   const { data } = await edgeConfigApiInstance.delete(`/devices/${deviceId}`);
   return data;
@@ -592,8 +636,14 @@ export const edgeConfigApi = {
   getSmartEmsStatus,
   getModules,
   getConfigStatus,
-  getSmartEmsConfigLan,
-  postSmartEmsConfigLan,
+  getDeviceConfigState,
+  putDeviceConfigDesiredLan,
+  putDeviceConfigDesiredNat,
+  putDeviceConfigDesiredPortForwarding,
+  postDeviceConfigActivate,
+  putDeviceConfigDesiredCellular,
+  putDeviceConfigDesiredNtp,
+  postDeviceConfigApplyNow,
   scanNetwork,
   getPeriodicNetworkScanResult,
   getTwinConfig,

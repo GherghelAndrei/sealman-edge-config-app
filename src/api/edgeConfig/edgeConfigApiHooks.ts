@@ -3,7 +3,6 @@ import { useMutation, useQuery, UseQueryOptions } from "@tanstack/react-query";
 
 import { edgeConfigApi } from "./edgeConfigApi";
 import { queryClient } from "../../config/queryConfig";
-import { InterfaceData } from "./interfaces";
 import type { components } from "@/generated/edge-administration/types";
 
 type ScopeResponse = components["schemas"]["ScopeResponse"];
@@ -92,12 +91,6 @@ const useGetDeviceConnectionStatus = (deviceId: string | undefined) =>
 export interface SmartEMSDescription {
   description: string;
 }
-
-const useGetSmartEmsConfigLan = (deviceId: string) =>
-  useQuery<InterfaceData, AxiosError>({
-    queryKey: ["getSmartEmsConfigLan", deviceId],
-    queryFn: () => edgeConfigApi.getSmartEmsConfigLan(deviceId),
-  });
 
 export interface TwinConfig {
   subscriptions: Subscription[];
@@ -432,7 +425,6 @@ export const edgeConfigApiHooks = {
   useGetModules,
   useGetTwinConfig,
   usePostTwinConfig,
-  useGetSmartEmsConfigLan,
   useDeviceTemplates,
   useDeviceTemplateVariables,
   useDeviceCreationReadiness,

@@ -1,5 +1,5 @@
 ﻿import { NavLink, Outlet, useParams } from "react-router-dom";
-import { useDeviceCellularConfig } from "./DeviceCellularConfig";
+import { useDeviceConfigState } from "./state/context";
 
 const TABS = [
   { label: "LAN", path: "lan", needsCellular: false },
@@ -10,7 +10,7 @@ const TABS = [
 export default function NetworkInterfaces() {
   const { deviceId = "" } = useParams<{ deviceId: string }>();
   const base = `/devices/${deviceId}/device-config/network-interfaces`;
-  const hasCellular = useDeviceCellularConfig(deviceId).data?.cellular === true;
+  const hasCellular = useDeviceConfigState().config?.sections.cellular.desired.cellular === true;
   const tabs = TABS.filter((tab) => !tab.needsCellular || hasCellular);
 
   return (

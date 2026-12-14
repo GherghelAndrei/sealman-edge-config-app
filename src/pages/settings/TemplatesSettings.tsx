@@ -42,9 +42,17 @@ export const SEALMAN_EMS_VARIABLES: PresetTemplateVariable[] = [
   { name: "sems_device_user", defaultValue: "edgeGateway" },
   { name: "sems_device_password", defaultValue: "123456", plainText: true },
   { name: "sems_polling_interval", defaultValue: "600" },
-  { name: "sems_edgegatewayvcc", defaultValue: "false", type: "boolean" },
   { name: "sems_skip_ssl_verification", defaultValue: "false", type: "boolean" },
   { name: "sems_certificate", defaultValue: "" },
+];
+
+// Switch for the device type of new devices plus the settings of the vpncontainerclient compose stack.
+export const VPN_CONTAINER_CLIENT_VARIABLES: PresetTemplateVariable[] = [
+  { name: "sems_edgegatewayvcc", defaultValue: "false", type: "boolean" },
+  { name: "vpncc_image", defaultValue: "welotec/vpncc:latest" },
+  { name: "vpncc_vss_address", defaultValue: "", placeholder: "Default: value of sems_device_url" },
+  { name: "vpncc_api_user", defaultValue: "vpn-container-client" },
+  { name: "vpncc_api_key", defaultValue: "1234" },
 ];
 
 // Template variables holding JSON objects that the SEMS twig renders verbatim.
@@ -58,6 +66,7 @@ export const PRESET_VARIABLE_NAMES: string[] = [
   ...IOTEDGE_HUB_VARIABLES,
   ...IOTEDGE_PROVISIONING_VARIABLES,
   ...SEALMAN_EMS_VARIABLES,
+  ...VPN_CONTAINER_CLIENT_VARIABLES,
 ].map((v) => v.name).concat(CONTAINER_REGISTRY_AUTHS_VARIABLE, STATIC_COMPOSE_FILES_VARIABLE);
 
 /** A variable row; `value` is what is shown, `changed` marks it as differing from the saved value. */
@@ -87,7 +96,7 @@ export function TemplateVariableRow({
       <td className="px-4 py-3 font-mono text-sm text-muted-foreground">{name}</td>
       <td className="px-3 py-2">
         <Input
-          type={!plainText && (name.includes("password") || name.includes("encoded")) ? "password" : "text"}
+          type={!plainText && (name.includes("password") || name.includes("encoded") || name.endsWith("_key")) ? "password" : "text"}
           value={value}
           placeholder={placeholder}
           className={cn(changed && CHANGED_INPUT)}

@@ -3506,6 +3506,24 @@ export interface components {
              * Format: ipv4
              */
             intIp: string;
+            /**
+             * Frominterface
+             * @default lan2
+             * @enum {string}
+             */
+            fromInterface: "lan1" | "lan2" | "lan3";
+            /**
+             * Tointerface
+             * @default lan3
+             * @enum {string}
+             */
+            toInterface: "lan1" | "lan2" | "lan3";
+            /**
+             * Mode
+             * @default both
+             * @enum {string}
+             */
+            mode: "both" | "dnat" | "snat";
         };
         /** NatSection */
         NatSection: {
@@ -3664,8 +3682,14 @@ export interface components {
              */
             interface: "lan1" | "lan2" | "lan3";
             /**
+             * Protocol
+             * @default tcp
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp" | "both";
+            /**
              * Srcport
-             * @description Source TCP port
+             * @description Source port
              */
             srcPort: number;
             /**
@@ -3675,7 +3699,7 @@ export interface components {
             destAddr: string;
             /**
              * Destport
-             * @description Destination TCP port
+             * @description Destination port
              */
             destPort: number;
         };
@@ -4099,6 +4123,7 @@ export interface components {
         };
         /** SemsUpdateLan */
         SemsUpdateLan: {
+            lan1?: components["schemas"]["LanInterface"] | null;
             lan2?: components["schemas"]["LanInterface"] | null;
             lan3?: components["schemas"]["LanInterface"] | null;
         };

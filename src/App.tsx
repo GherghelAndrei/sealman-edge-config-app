@@ -26,7 +26,7 @@ import DevicesSettings from "./pages/settings/DevicesSettings";
 import PresetTemplateVariablesSettings from "./pages/settings/PresetTemplateVariablesSettings";
 import AzureIotEdgeSettings from "./pages/settings/AzureIotEdgeSettings";
 import SemsComplianceSettings from "./pages/settings/SemsComplianceSettings";
-import { DeviceTemplateVariablesSection, SEALMAN_EMS_VARIABLES } from "./pages/settings/TemplatesSettings";
+import { DeviceTemplateVariablesSection, SEALMAN_EMS_VARIABLES, VPN_CONTAINER_CLIENT_VARIABLES } from "./pages/settings/TemplatesSettings";
 import { ContainerRegistriesSection, StaticComposeDeploymentsSection } from "./pages/settings/SemsRegistriesAndCompose";
 import DeploymentsLayout from "./pages/deployments/DeploymentsLayout";
 import AssetConfigurationLayout from "./pages/assetConfiguration/AssetConfigurationLayout";
@@ -190,6 +190,12 @@ export default function App() {
                         danger:
                           "Wrong values here can take the entire fleet offline at once, with no way to recover the devices remotely. Only change these settings if you are sure.",
                         variables: SEALMAN_EMS_VARIABLES,
+                      },
+                      {
+                        title: "VPN Container Client",
+                        description:
+                          "When enabled, new devices are created in SEMS as \"Edge gateway with VPN Container Client\" and run the vpncontainerclient stack. Existing devices keep their device type. The other variables are applied to all existing devices and to every new device.",
+                        variables: VPN_CONTAINER_CLIENT_VARIABLES,
                       },
                     ]}
                   >
