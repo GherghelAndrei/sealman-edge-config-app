@@ -60,6 +60,16 @@ Set `VITE_AUTHENTICATION_PROVIDER` to `keycloak` (default) or `entra` and fill i
 
 The gateway's device type is read-only when editing metadata. Select the type when creating the device; it cannot be changed afterward.
 
+### Device configuration activation
+
+LAN, cellular, NAT and port-forwarding saves are tracked as desired settings; yellow marks identify saved changes not yet confirmed on the device. Unsaved edits use dashed blue borders.
+
+**Activate Config** always attempts immediate apply, falling back to the scheduled device check if cmd proxy is unavailable. The amber waiting banner means execution has not started. Save more changes and activate again while waiting to replace the waiting configuration with the latest saved settings, without restarting its timer. A notification confirms the replacement. Once the device command is pending, the blue applying banner replaces the countdown until success or failure.
+
+Saving alone never updates the activated snapshot. You can continue saving while applying; those newer settings require another activation after the current attempt finishes.
+
+If cmd proxy becomes available while waiting, **Apply now** can trigger the device. The button stays busy until the command becomes pending, preventing duplicate triggers. A compact **All synced up** chip indicates there are no unapplied changes. This flow requires the corresponding device-config lifecycle and cellular support in the Edge Config API.
+
 ### Device assets
 
 The Assets list follows the Device > Endpoint > Service hierarchy using the upstream inline-edit layout. Device metadata starts collapsed. Endpoint headers show identity, type, service/port summaries, and connection state when scanning is enabled. Expand an endpoint to access its independently collapsible details and a tab for each service, with editing and browsing kept inside the endpoint. Details are read-only until Edit is selected. Canvas details reuse the same endpoint row in a dialog, including endpoint extension sections.

@@ -1,10 +1,11 @@
 import { usePortForwardingConfig } from "./useContext";
 import PortForwardingRules from "./PortForwardingRules";
 import { RuleConfigSection } from "../RuleConfigSection";
+import { RemovedRowsNote, SaveErrorAlert } from "../state/SectionFeedback";
 
 
 export default function PortForwardingConfig({ footer }: { footer?: React.ReactNode }) {
-  const { config, addRule } = usePortForwardingConfig();
+  const { config, addRule, changes, saveError } = usePortForwardingConfig();
 
   return (
     <RuleConfigSection
@@ -22,6 +23,12 @@ export default function PortForwardingConfig({ footer }: { footer?: React.ReactN
       isEmpty={!config?.rules?.length}
       emptyMessage="No port forwarding rules defined."
       footer={footer}
+      notice={
+        <>
+          <RemovedRowsNote changes={changes} />
+          <SaveErrorAlert error={saveError} />
+        </>
+      }
     >
       <PortForwardingRules />
     </RuleConfigSection>

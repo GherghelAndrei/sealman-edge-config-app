@@ -3,9 +3,10 @@ import { DeviceNatConfigRulesContext } from "./context";
 import NatRule from "./NatRule";
 import SaveNat from "./SaveNatConfig";
 import { RuleConfigSection } from "../RuleConfigSection";
+import { RemovedRowsNote, SaveErrorAlert } from "../state/SectionFeedback";
 
 export default function NatRules() {
-  const { natConfig, addNatRule } = useContext(DeviceNatConfigRulesContext)
+  const { natConfig, addNatRule, changes, postError } = useContext(DeviceNatConfigRulesContext)
   const rules = natConfig?.nat_rules ?? []
 
   const handleOnClick = () => {
@@ -20,6 +21,12 @@ export default function NatRules() {
       isEmpty={rules.length === 0}
       emptyMessage="No NAT rules defined – 1:1 NAT is disabled."
       footer={<SaveNat />}
+      notice={
+        <>
+          <RemovedRowsNote changes={changes ?? []} />
+          <SaveErrorAlert error={postError} />
+        </>
+      }
     >
       {rules.map((r, i) => (
         <React.Fragment key={i}>
